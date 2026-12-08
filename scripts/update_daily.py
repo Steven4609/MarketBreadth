@@ -140,6 +140,10 @@ def closes(df: pd.DataFrame, ticker: str) -> pd.Series:
         return pd.Series(dtype=float)
     s = s.dropna()
     s.index = [pd.Timestamp(i).strftime("%Y-%m-%d") for i in s.index]
+    # 盘中运行（手动更新）时，Yahoo 会返回当天未收盘的 K 线，不能当作收盘价
+    now = dt.datetime.now(NY)
+    if now.weekday() < 5 and now.time() < dt.time(16, 0):
+        s = s[[d < now.date().isoformat() for d in s.index]]
     return s.astype(float)
 
 
@@ -303,7 +307,12 @@ def update_cnn(axis: list[str], missing: list):
             if abs(src[d] - r["score"]) > 0.006 and differ("CNN", "恐慌贪婪指数", d, r["score"], new):
                 r["score"], r["rating"] = new, fg_rating(new); changed = True
     added = []
+    now = dt.datetime.now(NY)
+    early = now.date().isoformat() if now.time() < dt.time(19, 15) else None
     for d in axis[-BACKFILL_DAYS:]:                  # 追加新交易日
+        if d == early:   # 19:15 前 CNN 的当天读数还在变，先不锁定，下次运行再取
+            log(f"CNN：纽约时间未到 19:15，{d} 的读数稍后再取")
+            continue
         if d not in have and d in src:
             s = round(src[d], 2)
             rows.append({"date": d, "score": s, "rating": fg_rating(s)})
@@ -317,7 +326,7 @@ def update_cnn(axis: list[str], missing: list):
             for r in rows:
                 w.writerow([r["date"], r["score"], r["rating"]])
     log(f"CNN：新增 {added}")
-    if axis[-1] not in have and axis[-1] not in added:
+    if axis[-1] not in have and axis[-1] not in added and axis[-1] != early:
         missing.append(f"CNN：官方端点暂无 {axis[-1]} 的数据")
 
 
@@ -383,7 +392,9 @@ def sp500() -> list[str]:
 
 def update_breadth(axis: list[str], missing: list):
     rows = json.loads(F_BR_JSON.read_text())
-    have = {r["date"] for r in rows}
+    with F_BR_CSV.open() as f:
+        csv_rows = list(csv.reader(f))
+    have = {cr[0] for cr in csv_rows[1:]}   # 以 CSV 为准：报告读的是 CSV
     targets = [d for d in axis[-BACKFILL_DAYS:] if d not in have]
     recheck = [d for d in prov("breadth") if d in have]   # 用实时报价算的初值，K 线定稿后重算
     if not targets and not recheck:
@@ -422,7 +433,7 @@ def update_breadth(axis: list[str], missing: list):
         return
 
     added = []
-    csv_rows = None
+    csv_changed = False
     for d in span:
         a20 = n20 = a50 = n50 = 0
         detail = []
@@ -450,21 +461,15 @@ def update_breadth(axis: list[str], missing: list):
             continue
         p20, p50 = round(a20 / n20 * 100, 2), round(a50 / n50 * 100, 2)
         if d in recheck:   # 初值定稿：K 线出来后重算，结果不同就替换这一行
-            if csv_rows is None:
-                with F_BR_CSV.open() as f:
-                    csv_rows = list(csv.reader(f))
             for cr in csv_rows[1:]:
                 if cr[0] == d and [int(cr[3]), int(cr[4]), int(cr[5]), int(cr[6])] != [a20, n20, a50, n50]:
                     REVISIONS.append(f"参与度初值定稿：{d} {cr[3]}/{cr[4]} · {cr[5]}/{cr[6]} → {a20}/{n20} · {a50}/{n50}")
                     cr[1:] = [p20, p50, a20, n20, a50, n50]
-                    for r in rows:
-                        if r["date"] == d:
-                            r["p20"], r["p50"] = p20, p50
+                    csv_changed = True
             prov("breadth").remove(d)
         else:
-            rows.append({"date": d, "p20": p20, "p50": p50})
-            with F_BR_CSV.open("a", newline="") as f:
-                csv.writer(f).writerow([d, p20, p50, a20, n20, a50, n50])
+            csv_rows.append([d, p20, p50, a20, n20, a50, n50])
+            csv_changed = True
             if d == today and fixed:
                 prov("breadth").append(d)
         DETAILS.mkdir(parents=True, exist_ok=True)
@@ -479,10 +484,12 @@ def update_breadth(axis: list[str], missing: list):
         if d not in recheck:
             added.append(d)
         log(f"参与度 {d}：20日 {a20}/{n20}={p20}%  50日 {a50}/{n50}={p50}%")
-    if csv_rows is not None:
+    if csv_changed:
+        csv_rows[1:] = sorted(csv_rows[1:], key=lambda cr: cr[0])
         with F_BR_CSV.open("w", newline="") as f:
             csv.writer(f).writerows(csv_rows)
-    rows.sort(key=lambda r: r["date"])
+    # JSON 由 CSV 生成，两者永远一致
+    rows = [{"date": cr[0], "p20": float(cr[1]), "p50": float(cr[2])} for cr in csv_rows[1:]]
     F_BR_JSON.write_text(json.dumps(rows))
 
 

@@ -51,7 +51,7 @@ button{font:inherit;color:var(--ink);cursor:pointer}
 .imgbtn{padding:6px 14px;font-size:13px;min-height:34px}
 .btn,.chip,.langsw button{white-space:nowrap}
 .imgbtn:disabled{opacity:.6;cursor:progress}
-.capturing #saveImg{display:none}
+.capturing #saveImg,.capturing #upd{display:none}
 .capturing .bgimg,.capturing .bgveil{position:absolute;height:120vh}
 .capturing .bgimg{filter:saturate(.95);transform:none;-webkit-mask-image:linear-gradient(#000 55%,transparent 95%);mask-image:linear-gradient(#000 55%,transparent 95%)}
 .capturing .bgveil{background:radial-gradient(120% 80% at 70% 10%,rgba(7,11,18,.15),rgba(7,11,18,.7) 75%),linear-gradient(180deg,rgba(7,11,18,.3),#070b12)}
@@ -61,6 +61,13 @@ button{font:inherit;color:var(--ink);cursor:pointer}
 .imgview .ibar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(14,19,28,.92);border-top:1px solid var(--line2)}
 .imgview .ibar .btn{min-width:110px;min-height:42px;font-size:15px}
 .imgview .ibar .btn.pri{background:#eef2f8;color:#0b1220;border-color:#eef2f8}
+.imgview.tok{justify-content:center;align-items:center;padding:16px}
+.tokcard{width:100%;max-width:440px;background:rgba(14,19,28,.96);border:1px solid var(--line2);border-radius:18px;padding:20px 20px 16px;box-shadow:0 16px 50px rgba(0,0,0,.55)}
+.tokcard h3{margin:0 0 8px;font-size:17px}.tokcard p{margin:0 0 12px;font-size:13.5px;line-height:1.55;color:var(--soft)}
+.tokcard input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:inherit;font:13px ui-monospace,Menlo,Consolas,monospace}
+.tokcard .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:14px}.tokcard .err{color:#ff8a8a;font-size:13px;min-height:18px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:min(92vw,520px);padding:10px 16px;border-radius:12px;background:rgba(14,19,28,.94);border:1px solid var(--line2);font-size:13.5px;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center}
+.toast[hidden]{display:none}
 .imgview .msg{width:100%;text-align:center;font-size:13px;color:var(--soft);min-height:18px}
 .langsw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.05);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .langsw button{border:0;background:none;color:var(--mute);font:600 13px/1 var(--font);padding:7px 13px;border-radius:999px;min-width:40px;cursor:pointer;transition:background .2s,color .2s}
@@ -163,7 +170,7 @@ footer a{color:var(--mute)}
  .cards,.stats{grid-template-columns:minmax(0,1fr)}
  .big{font-size:38px}.card,.panel,.stat{padding:16px 16px 14px}.notes{padding:16px}
  .fig{height:370px}.ph h2{font-size:17px;width:100%}.ph .grow{display:none}
- header .grow{display:none}#saveImg{order:2;margin-left:auto}#lang{order:3}.asof{order:4}
+ header .grow{display:none}header h1{flex-basis:100%}#upd,#saveImg{order:2}#lang{order:3;margin-left:auto}.asof{order:4}
  .btn{padding:6px 12px;font-size:13px}.chip{padding:6px 11px;font-size:13px}
 }
 </style>
@@ -175,6 +182,7 @@ footer a{color:var(--mute)}
   <h1 data-i18n="title">市场宽度和情绪报告</h1>
   <span class="asof glass"><span class="dot"></span><span id="asof"></span></span>
   <span class="grow"></span>
+  <button id="upd" class="btn imgbtn" type="button"></button>
   <button id="saveImg" class="btn imgbtn" type="button"></button>
   <div class="langsw" id="lang" role="group" aria-label="语言 / Language"><button type="button" data-lang="zh">中</button><button type="button" data-lang="en">EN</button></div>
 </header>
@@ -263,7 +271,7 @@ const T={zh:{title:'市场宽度和情绪报告',asof:d=>`数据截至 <b>${dl(d
  cnnSub:d=>`${dl(d)}读数，0 分最恐慌、100 分最贪婪`,zone:{ef:'极度恐慌',f:'恐慌',n:'中性',g:'贪婪',eg:'极度贪婪'},zoneEn:{ef:'Extreme Fear',f:'Fear',n:'Neutral',g:'Greed',eg:'Extreme Greed'},
  zr:{ef:'0–24',f:'25–44',n:'45–55',g:'56–75',eg:'76–100'},cnnPill:(z,r)=>`${T.zh.zone[z]} ${T.zh.zoneEn[z]}（${r} 区）`,
  ovT:'叠加对比 • 归一化走势',pxT:'SPY / QQQ 行情 • 过去两年',brT:'参与度 • 过去两年',fgT:'CNN 恐慌贪婪指数 • 过去两年',
- mBase:'起点=100',mMM:'区间归一化',r3:'近3个月',r6:'近6个月',r12:'近1年',rAll:'全部2年',col:'收起 ▾',exp:'展开 ▸',reset:'重置缩放',lang:'English',img:'生成图片',imgBusy:'生成中…',imgFail:'生成图片失败，请稍后再试',imgHint:'手机上也可以长按图片保存或转发',imgClose:'关闭',imgCopy:'复制',imgSave:'保存图片',imgCopied:'已复制，可直接粘贴到聊天或文档',imgCopyFail:'此浏览器不支持复制图片，请用「保存图片」',imgSaved:'已保存',
+ mBase:'起点=100',mMM:'区间归一化',r3:'近3个月',r6:'近6个月',r12:'近1年',rAll:'全部2年',col:'收起 ▾',exp:'展开 ▸',reset:'重置缩放',lang:'English',upd:'手动更新',updBusy:'更新中…',updQueue:'已提交，等待运行…',updRun:'正在抓取数据并计算（约 2 分钟）…',updPub:'数据已更新，正在发布（约 1–5 分钟）…',updDone:'更新完成，已载入最新数据',updNone:'运行完成：没有新的数据（还未到收盘后，或已是最新）',updFail:'更新失败，请稍后再试',updSlow:'发布时间比平时长，请过几分钟刷新页面',updTokT:'手动更新',updTokP:'首次使用需要粘贴 GitHub 访问令牌。令牌只保存在这台设备的浏览器里，不会上传到任何地方。',updTokPh:'粘贴令牌（github_pat_…）',updTokGo:'保存并更新',updTokCancel:'取消',updTokBad:'令牌无效或权限不足，请重新粘贴',img:'生成图片',imgBusy:'生成中…',imgFail:'生成图片失败，请稍后再试',imgHint:'手机上也可以长按图片保存或转发',imgClose:'关闭',imgCopy:'复制',imgSave:'保存图片',imgCopied:'已复制，可直接粘贴到聊天或文档',imgCopyFail:'此浏览器不支持复制图片，请用「保存图片」',imgSaved:'已保存',
  p20:'20日参与度',p50:'50日参与度',cnn:'CNN指数',start100:'起点 = 100',
  ovCapBase:'起点=100：每条线以当前区间第一个交易日为 100，按相对涨跌叠加，纵轴为指数值（100 = 起点）。各线数量级不同、不能直接同轴比绝对值，点按曲线可看每天的原始数值。六张图各有一组时间范围按钮、互相同步。拖动可左右平移，滚轮 / 双指可缩放（缩放后归一化按当前可见窗口重新计算），双击或点「重置缩放」恢复。',
  ovCapMM:'区间归一化：每条线按当前可见区间内的最低–最高缩放到 0–100，只比形状和拐点是否同步，不比涨跌幅度。点按曲线显示的仍是原始数值。拖动平移，滚轮 / 双指缩放，双击或点「重置缩放」恢复。',
@@ -291,7 +299,7 @@ en:{title:'Market Breadth & Sentiment Report',asof:d=>`Data as of <b>close ${dl(
  cnnSub:d=>`${dl(d)} reading; 0 = max fear, 100 = max greed`,zone:{ef:'Extreme fear',f:'Fear',n:'Neutral',g:'Greed',eg:'Extreme greed'},
  zr:{ef:'0–24',f:'25–44',n:'45–55',g:'56–75',eg:'76–100'},cnnPill:(z,r)=>`${T.en.zone[z]} (${r} zone)`,
  ovT:'Overlay • normalized trends',pxT:'SPY / QQQ prices • past two years',brT:'Participation • past two years',fgT:'CNN Fear & Greed • past two years',
- mBase:'Start = 100',mMM:'Range-normalized',r3:'3M',r6:'6M',r12:'1Y',rAll:'All 2Y',col:'Collapse ▾',exp:'Expand ▸',reset:'Reset zoom',lang:'中文',img:'Save image',imgBusy:'Rendering…',imgFail:'Could not create the image, please try again',imgHint:'On a phone you can also press and hold the image to save or share it',imgClose:'Close',imgCopy:'Copy',imgSave:'Save image',imgCopied:'Copied, ready to paste into a chat or document',imgCopyFail:'This browser cannot copy images; use Save image',imgSaved:'Saved',
+ mBase:'Start = 100',mMM:'Range-normalized',r3:'3M',r6:'6M',r12:'1Y',rAll:'All 2Y',col:'Collapse ▾',exp:'Expand ▸',reset:'Reset zoom',lang:'中文',upd:'Update now',updBusy:'Updating…',updQueue:'Submitted, waiting to start…',updRun:'Fetching data and computing (about 2 min)…',updPub:'Data updated, publishing (about 1–5 min)…',updDone:'Done — latest data loaded',updNone:'Finished: no new data (market not closed yet, or already up to date)',updFail:'Update failed, please try again later',updSlow:'Publishing is taking longer than usual; refresh in a few minutes',updTokT:'Update now',updTokP:'First time only: paste a GitHub access token. It is stored only in this browser on this device and is never uploaded anywhere.',updTokPh:'Paste token (github_pat_…)',updTokGo:'Save & update',updTokCancel:'Cancel',updTokBad:'Token invalid or lacks permission — please paste it again',img:'Save image',imgBusy:'Rendering…',imgFail:'Could not create the image, please try again',imgHint:'On a phone you can also press and hold the image to save or share it',imgClose:'Close',imgCopy:'Copy',imgSave:'Save image',imgCopied:'Copied, ready to paste into a chat or document',imgCopyFail:'This browser cannot copy images; use Save image',imgSaved:'Saved',
  p20:'20-day participation',p50:'50-day participation',cnn:'CNN index',start100:'Start = 100',
  ovCapBase:'Start = 100: every line is set to 100 on the first trading day of the window and moves with its relative change; the axis is an index (100 = start). Lines differ in scale, so absolute values cannot share an axis; tap to see raw values. All six charts share one set of range buttons. Drag to pan, wheel / pinch to zoom (normalization follows the visible window), double-click or Reset zoom to restore.',
  ovCapMM:'Range-normalized: each line is scaled to 0–100 by its min–max in the visible window, to compare shape and turning points, not the size of moves. Readouts show raw values. Drag to pan, wheel / pinch to zoom, double-click or Reset zoom to restore.',
@@ -528,7 +536,7 @@ for(const [id,keys] of [['px',['spy','qqq']],['br',['p20','p50']],['aa',['bull',
 function labels(){
   document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=t('title');
   for(const e of document.querySelectorAll('[data-i18n]'))e.textContent=t(e.dataset.i18n);
-  {const sb=document.getElementById('saveImg');if(!sb.disabled)sb.textContent=t('img');}
+  {const sb=document.getElementById('saveImg');if(!sb.disabled)sb.textContent=t('img');const ub=document.getElementById('upd');if(!ub.disabled)ub.textContent=t('upd');}
   for(const b of document.querySelectorAll('#lang button')){const on=b.dataset.lang===lang;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);}
   for(const b of document.querySelectorAll('.rng button')){b.textContent=t(b.dataset.r);b.classList.toggle('on',b.dataset.r===range);}
   for(const c of Object.values(charts)){c.p.querySelector('.col').textContent=c.collapsed?t('exp'):t('col');c.resetB.textContent=t('reset');}
@@ -546,7 +554,7 @@ matchMedia('(max-width:640px)').addEventListener('change',()=>{for(const c of Ob
 /* save the whole report as one image: render, then preview with Copy / Save */
 {const sb=document.getElementById('saveImg');
  const LIB='https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.js';
- const load=()=>window.htmlToImage?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB;s.onload=ok;s.onerror=no;document.head.appendChild(s);});
+ const load=()=>window.htmlToImage?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB;s.integrity='sha384-Tha/42qsYmpYmQ07pX+nJzkKumO0BzKJxK/uzVc7xyBQxVCUgQBhQIG8L7vXK+9C';s.crossOrigin='anonymous';s.onload=ok;s.onerror=no;document.head.appendChild(s);});
  const touch=matchMedia('(pointer:coarse)').matches;
  const pngOf=url=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);c.toBlob(b=>b?ok(b):no(new Error('png')),'image/png');};im.onerror=no;im.src=url;});
  function sheet(url,blob,name){
@@ -591,6 +599,72 @@ matchMedia('(max-width:640px)').addEventListener('change',()=>{for(const c of Ob
      sheet(URL.createObjectURL(blob),blob,name);
    }catch(e){console.error(e);sb.textContent=t('imgFail');await new Promise(r=>setTimeout(r,2500));}
    finally{root.classList.remove('capturing');sb.disabled=false;sb.textContent=t('img');}
+ });}
+
+/* manual update: trigger the daily job, wait for it, then reload the data */
+{const ub=document.getElementById('upd');
+ const KEY='mbUpdToken';
+ const owner=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'';
+ const repo=location.pathname.split('/').filter(Boolean)[0]||'';
+ const API=`https://api.github.com/repos/${owner}/${repo}`;
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const store={get:()=>{try{return localStorage.getItem(KEY)||'';}catch(e){return '';}},
+   set:v=>{try{localStorage.setItem(KEY,v);}catch(e){}},del:()=>{try{localStorage.removeItem(KEY);}catch(e){}}};
+ const toast=document.createElement('div');toast.className='toast';toast.hidden=true;toast.setAttribute('role','status');document.body.appendChild(toast);
+ let hideT;const say=(s,ms)=>{clearTimeout(hideT);toast.textContent=s;toast.hidden=false;if(ms)hideT=setTimeout(()=>{toast.hidden=true;},ms);};
+ const gh=(path,tok,opt={})=>fetch(API+path,{...opt,cache:'no-store',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok,'X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
+ class AuthErr extends Error{}
+ function ask(bad){return new Promise(done=>{
+   const v=document.createElement('div');v.className='imgview tok';v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label',t('updTokT'));
+   v.innerHTML='<div class="tokcard"><h3></h3><p></p><input type="password" autocomplete="off" spellcheck="false"><div class="err"></div><div class="row"><button type="button" class="btn"></button><button type="button" class="btn pri on"></button></div></div>';
+   const [h,p,inp,err,bc,bg]=['h3','p','input','.err','.row .btn:not(.pri)','.row .pri'].map(q=>v.querySelector(q));
+   h.textContent=t('updTokT');p.textContent=t('updTokP');inp.placeholder=t('updTokPh');err.textContent=bad?t('updTokBad'):'';bc.textContent=t('updTokCancel');bg.textContent=t('updTokGo');
+   const end=val=>{v.remove();document.removeEventListener('keydown',esc);done(val);};
+   const esc=e=>{if(e.key==='Escape')end('');};
+   bc.addEventListener('click',()=>end(''));
+   bg.addEventListener('click',()=>{const x=inp.value.trim();if(x)end(x);else inp.focus();});
+   inp.addEventListener('keydown',e=>{if(e.key==='Enter')bg.click();});
+   v.addEventListener('click',e=>{if(e.target===v)end('');});
+   document.addEventListener('keydown',esc);document.body.appendChild(v);inp.focus();});}
+ async function run(tok){
+   const t0=Date.now()-5000;
+   const r=await gh('/actions/workflows/daily-update.yml/dispatches',tok,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{force:'true'}})});
+   if(r.status===401||r.status===403||r.status===404)throw new AuthErr(String(r.status));
+   if(!r.ok)throw new Error('dispatch '+r.status);
+   say(t('updQueue'));
+   let run=null;
+   for(let i=0;i<120;i++){                      // up to ~10 min
+     await sleep(5000);
+     const q=await gh('/actions/workflows/daily-update.yml/runs?event=workflow_dispatch&per_page=5',tok);
+     if(!q.ok)continue;
+     const js=await q.json();
+     run=(js.workflow_runs||[]).find(x=>Date.parse(x.created_at)>=t0)||null;
+     if(!run)continue;
+     if(run.status!=='completed'){say(run.status==='in_progress'?t('updRun'):t('updQueue'));continue;}
+     break;}
+   if(!run||run.status!=='completed'||run.conclusion!=='success')throw new Error('run '+(run?run.conclusion:'timeout'));
+   const head=await (await fetch(`${API}/commits/main`,{cache:'no-store',headers:{'Accept':'application/vnd.github+json'}})).json();
+   const fresh=head&&head.commit&&/^data:/.test(head.commit.message)&&Date.parse(head.commit.committer.date)>=t0;
+   if(!fresh){say(t('updNone'),8000);return;}
+   say(t('updPub'));
+   const before=RAW.updated;
+   for(let i=0;i<60;i++){                       // wait for the site to publish (~10 min max)
+     await sleep(10000);
+     try{const x=await (await fetch('data/dashboard_data.json?t='+Date.now(),{cache:'no-store'})).json();
+       if(x.updated!==before){say(t('updDone'));await sleep(900);location.reload();return;}}catch(e){}}
+   say(t('updSlow'),12000);}
+ ub.textContent=t('upd');
+ if(!owner||!repo)ub.hidden=true;
+ ub.addEventListener('click',async()=>{
+   let tok=store.get(),bad=false;
+   ub.disabled=true;ub.textContent=t('updBusy');
+   try{
+     for(;;){
+       if(!tok){tok=await ask(bad);if(!tok)return;store.set(tok);}
+       try{await run(tok);return;}
+       catch(e){if(e instanceof AuthErr){store.del();tok='';bad=true;continue;}throw e;}}
+   }catch(e){console.error(e);say(t('updFail'),8000);}
+   finally{ub.disabled=false;ub.textContent=t('upd');}
  });}
 
 /* liquid-glass sheen follows the pointer */
