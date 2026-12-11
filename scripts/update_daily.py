@@ -1,4 +1,4 @@
-"""MarketBreadth 每日更新脚本（GitHub Actions 每个交易日 19:30 ET 运行）
+"""MarketBreadth 每日更新脚本（GitHub Actions 每个交易日 18:30 ET 起运行，之后每小时检查一次）
 
 做什么：
   1. 价格：yfinance 拉 SPY / QQQ / ^VIX 原始收盘价（auto_adjust=False 的 Close），追加新交易日。
@@ -61,7 +61,7 @@ F_LATEST = DATA / "latest.json"
 # 只有手动运行时勾选 accept，才把仍然成立的差异改成官方值。
 # 例外是"初值"：用收盘后实时报价补的收盘价、以及用这些收盘价算的参与度，
 # 等 Yahoo 日 K 线出来后自动定稿，日志里注明。
-# CNN 不设初值：取收盘后（美东 19:30）CNN 显示的读数并锁定。CNN 事后会把历史点改成更晚时刻的读数
+# CNN 不设初值：取收盘后（美东 18:15 之后）CNN 显示的读数并锁定。CNN 事后会把历史点改成更晚时刻的读数
 # （2026-11-20 收盘后为 9.67、媒体当日报道 9.7，CNN 历史后来显示 18.59），这类改动只通知、不自动采用。
 ACCEPT = "--accept" in sys.argv
 REVISIONS: list[str] = []
@@ -308,10 +308,10 @@ def update_cnn(axis: list[str], missing: list):
                 r["score"], r["rating"] = new, fg_rating(new); changed = True
     added = []
     now = dt.datetime.now(NY)
-    early = now.date().isoformat() if now.time() < dt.time(19, 15) else None
+    early = now.date().isoformat() if now.time() < dt.time(18, 15) else None
     for d in axis[-BACKFILL_DAYS:]:                  # 追加新交易日
-        if d == early:   # 19:15 前 CNN 的当天读数还在变，先不锁定，下次运行再取
-            log(f"CNN：纽约时间未到 19:15，{d} 的读数稍后再取")
+        if d == early:   # 18:15 前 CNN 的当天读数还在变，先不锁定，下次运行再取
+            log(f"CNN：纽约时间未到 18:15，{d} 的读数稍后再取")
             continue
         if d not in have and d in src:
             s = round(src[d], 2)
@@ -561,12 +561,12 @@ def main():
     force = "--force" in sys.argv
     now = dt.datetime.now(NY)
     log(f"运行时间（纽约）：{now:%Y-%m-%d %H:%M}")
-    # 收盘后到 19:15 之间数据仍在变化，定时运行先跳过；16:00 之前的运行照常补齐之前缺的交易日
-    # （GitHub 定时常拖到次日凌晨或上午才运行，不能因为"未到 19:15"就跳过前一天的数据）
-    if not force and now.weekday() < 5 and dt.time(16, 0) <= now.time() < dt.time(19, 15):
+    # 收盘后到 18:15 之间数据仍在变化，定时运行先跳过；16:00 之前的运行照常补齐之前缺的交易日
+    # （GitHub 定时常拖到次日凌晨或上午才运行，不能因为"未到 18:15"就跳过前一天的数据）
+    if not force and now.weekday() < 5 and dt.time(16, 0) <= now.time() < dt.time(18, 15):
         prices = json.loads(F_PRICES.read_text())
         if prices["SPY"][-1][0] < now.date().isoformat():
-            log("纽约时间未到 19:15，本次跳过（另一个定时会在 19:30 运行）")
+            log("纽约时间未到 18:15，本次跳过（之后每小时还会再运行）")
             return
     missing: list[str] = []
     load_state()
