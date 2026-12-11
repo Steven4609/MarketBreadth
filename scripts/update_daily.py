@@ -561,8 +561,9 @@ def main():
     force = "--force" in sys.argv
     now = dt.datetime.now(NY)
     log(f"运行时间（纽约）：{now:%Y-%m-%d %H:%M}")
-    # 收盘后一段时间内数据仍在变化；早于 19:15 的运行不写当天数据
-    if not force and now.weekday() < 5 and now.time() < dt.time(19, 15):
+    # 收盘后到 19:15 之间数据仍在变化，定时运行先跳过；16:00 之前的运行照常补齐之前缺的交易日
+    # （GitHub 定时常拖到次日凌晨或上午才运行，不能因为"未到 19:15"就跳过前一天的数据）
+    if not force and now.weekday() < 5 and dt.time(16, 0) <= now.time() < dt.time(19, 15):
         prices = json.loads(F_PRICES.read_text())
         if prices["SPY"][-1][0] < now.date().isoformat():
             log("纽约时间未到 19:15，本次跳过（另一个定时会在 19:30 运行）")
