@@ -1,6 +1,6 @@
 {
  "date": "2026-12-18",
- "updated": "2026-12-18 20:31 ET",
+ "updated": "2026-12-19 00:35 ET",
  "prices": {
   "SPY": 727.39,
   "QQQ": 677.9,
@@ -15,7 +15,9 @@
   "count50": 210,
   "n50": 503
  },
- "missing": [],
+ "missing": [
+  "AAII：下载失败（Unsupported format, or corrupt file: Expected BOF record; found b'<!DOCTYP'）"
+ ],
  "revisions": [],
  "pending": [
   "CNN 恐慌贪婪指数 2026-11-23：本地 16.97 / 官方 14.88",
@@ -28,12 +30,8 @@
   "CNN 恐慌贪婪指数 2026-12-16：本地 22.57 / 官方 28.2"
  ],
  "provisional": {
-  "price": [
-   "2026-12-18"
-  ],
+  "price": [],
   "cnn": [],
-  "breadth": [
-   "2026-12-18"
-  ]
+  "breadth": []
  }
 }
