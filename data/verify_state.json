@@ -1,8 +1,12 @@
 {
  "provisional": {
-  "price": [],
+  "price": [
+   "2026-12-22"
+  ],
   "cnn": [],
-  "breadth": []
+  "breadth": [
+   "2026-12-22"
+  ]
  },
  "pending": [
   {
