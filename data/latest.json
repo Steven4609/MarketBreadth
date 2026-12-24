@@ -1,6 +1,6 @@
 {
  "date": "2026-12-23",
- "updated": "2026-12-24 01:34 ET",
+ "updated": "2026-12-24 10:25 ET",
  "prices": {
   "SPY": 734.44,
   "QQQ": 677.26,
@@ -34,8 +34,6 @@
  "provisional": {
   "price": [],
   "cnn": [],
-  "breadth": [
-   "2026-12-23"
-  ]
+  "breadth": []
  }
 }
